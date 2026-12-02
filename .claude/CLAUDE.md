@@ -14,6 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - SQL은 H2와 PostgreSQL 양쪽에서 도는 표준 문법만 쓴다. 테스트는 H2 메모리 DB(`test` 프로필)로 돌기 때문에 PostgreSQL 전용 문법은 테스트에서 걸러지지 않고 배포 때 처음 드러난다.
 - 설정: `src/main/resources/application.properties`(공통, 기본 프로필 `dev`), `application-dev.properties`(H2 파일), `application-prod.properties`(PostgreSQL, 환경변수 `DB_URL`·`DB_USERNAME`·`DB_PASSWORD`), `src/test/resources/application-test.properties`(H2 메모리)
 - 대상 기능: 메신저(실시간 대화는 WebSocket), 알림센터, 과제, 일정
+- 배 서버 간 통신(`../선박간_통신규약_설계.md`)은 `com.clush.cwp2.link` 아래에 있다. `id`·`envelope`·`codec`·`frame`·`store`는 Spring 어노테이션 없는 일반 클래스이고, Bean 등록은 `link.config.LinkConfiguration` 한 곳에서만 한다. 테스트도 Spring 없이 생성자로 조립한다(`EnvelopeStoreTest` 참고).
 - 배포 전제: 폐쇄망·온프레미스(k8s). 외부 인터넷에 의존하는 라이브러리·호출을 넣지 않는다.
 
 ## Git 워크플로우
