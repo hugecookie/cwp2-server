@@ -13,7 +13,8 @@ import java.util.Set;
 import com.clush.cwp2.link.id.ShipId;
 import com.clush.cwp2.link.scheduling.VirtualTime;
 
-// 통신 수단 하나(예: VHF, 위성)를 흉내 낸다. 배는 attach로 붙고, 링크는 배 두 척 사이마다 하나다.
+// 통신 수단 하나(예: VHF, 위성)를 흉내 낸다.
+// 배는 attach로 붙고, 링크는 배 두 척 사이마다 하나다.
 // 여러 네트워크가 같은 VirtualTime을 써야 시간이 함께 흐른다.
 public class SimulatedNetwork {
 
@@ -95,7 +96,8 @@ public class SimulatedNetwork {
 		return Set.copyOf(peers);
 	}
 
-	// 같은 방향의 프레임은 줄을 서서 차례로 나간다: 앞 프레임이 다 나간 뒤에 다음 프레임 전송이 시작된다.
+	// 같은 방향의 프레임은 줄을 서서 차례로 나간다.
+	// 앞 프레임이 다 나간 뒤에 다음 프레임 전송이 시작된다.
 	void transmit(ShipId from, ShipId to, byte[] frame) {
 		Link link = links.get(LinkKey.of(from, to));
 		if (link == null || !link.up || random.nextDouble() < link.lossRate) {
