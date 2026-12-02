@@ -21,7 +21,8 @@ public class UlidGenerator {
 		this.random = Objects.requireNonNull(random, "random");
 	}
 
-	// 같은 밀리초이거나 시계가 뒤로 가면 이전 시각을 유지하고 무작위 값을 1 올려 순서를 보장한다.
+	// 같은 밀리초이거나 시계가 뒤로 가면 이전 시각을 유지하고
+	// 무작위 값을 1 올려 순서를 보장한다.
 	public synchronized Ulid next() {
 		long now = clock.millis();
 		if (now > lastTime) {

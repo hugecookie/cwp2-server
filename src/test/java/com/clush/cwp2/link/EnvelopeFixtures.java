@@ -22,7 +22,8 @@ public final class EnvelopeFixtures {
 	public static final ShipId SHIP_B = ShipId.parse("mmsi:440777888");
 	public static final ShipId SHIP_C = ShipId.parse("mmsi:440555111");
 
-	private static final ConversationId CONVERSATION = new ConversationId(SHIP_A, Ulid.parse("01JE3K9Q7Z0000000000000000"));
+	private static final ConversationId CONVERSATION =
+			new ConversationId(SHIP_A, Ulid.parse("01JE3K9Q7Z0000000000000000"));
 
 	private EnvelopeFixtures() {
 	}

@@ -38,7 +38,8 @@ class EnvelopeStoreTest {
 	@BeforeEach
 	void setUp() {
 		DriverManagerDataSource dataSource = new DriverManagerDataSource(
-				"jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
+				"jdbc:h2:mem:" + UUID.randomUUID()
+						+ ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
 				"sa", "");
 		Flyway.configure().dataSource(dataSource).load().migrate();
 		store = new EnvelopeStore(JdbcClient.create(dataSource),
@@ -96,7 +97,8 @@ class EnvelopeStoreTest {
 
 	private OpenedEnvelope open(EnvelopeContent content) {
 		Bytes payload = codecs.encode(PayloadFormat.JSON, content);
-		return codecs.open(new SignedEnvelope(SignedEnvelope.DEFAULT_HOP_LIMIT, PayloadFormat.JSON, payload, Bytes.EMPTY));
+		return codecs.open(
+				new SignedEnvelope(SignedEnvelope.DEFAULT_HOP_LIMIT, PayloadFormat.JSON, payload, Bytes.EMPTY));
 	}
 
 }

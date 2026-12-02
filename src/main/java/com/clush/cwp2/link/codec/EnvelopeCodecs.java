@@ -3,6 +3,7 @@ package com.clush.cwp2.link.codec;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.clush.cwp2.link.envelope.Bytes;
 import com.clush.cwp2.link.envelope.EnvelopeContent;
@@ -15,6 +16,7 @@ public class EnvelopeCodecs {
 	private final Map<PayloadFormat, EnvelopeCodec> codecs = new EnumMap<>(PayloadFormat.class);
 
 	public EnvelopeCodecs(List<EnvelopeCodec> codecs) {
+		Objects.requireNonNull(codecs, "codecs");
 		for (EnvelopeCodec codec : codecs) {
 			if (this.codecs.putIfAbsent(codec.format(), codec) != null) {
 				throw new IllegalArgumentException("Duplicate codec for " + codec.format());

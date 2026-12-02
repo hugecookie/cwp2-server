@@ -5,8 +5,13 @@ import java.util.Objects;
 import com.clush.cwp2.link.envelope.Bytes;
 import com.clush.cwp2.link.id.ShipId;
 
-public record Hello(int version, ShipId ship, Bytes certificate, int maxFrameBytes, String compression, Bytes nonce)
-		implements Frame {
+public record Hello(
+		int version,
+		ShipId ship,
+		Bytes certificate,
+		int maxFrameBytes,
+		String compression,
+		Bytes nonce) implements Frame {
 
 	public Hello {
 		Objects.requireNonNull(ship, "ship");

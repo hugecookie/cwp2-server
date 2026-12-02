@@ -21,7 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 public class JsonEnvelopeCodec implements EnvelopeCodec {
 
-	// Spring의 JsonMapper를 주입받지 않는다. 앱 설정이 바뀌어도 배끼리 주고받는 형식은 바뀌면 안 된다.
+	// Spring의 JsonMapper를 주입받지 않는다.
+	// 앱 설정이 바뀌어도 배끼리 주고받는 형식은 바뀌면 안 된다.
 	private final JsonMapper mapper = JsonMapper.builder()
 			.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
 			.build();

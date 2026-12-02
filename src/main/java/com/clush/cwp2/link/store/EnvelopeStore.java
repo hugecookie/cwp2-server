@@ -25,6 +25,15 @@ import com.clush.cwp2.link.id.ShipId;
 
 public class EnvelopeStore {
 
+	private static final String UPDATE_FLOW_COUNTER = """
+			UPDATE flow_counter SET last_seq = :seq
+			WHERE origin = :origin AND destination = :destination
+			""";
+	private static final String INSERT_FLOW_COUNTER = """
+			INSERT INTO flow_counter (origin, destination, last_seq)
+			VALUES (:origin, :destination, :seq)
+			""";
+
 	private final JdbcClient jdbc;
 	private final TransactionTemplate transaction;
 	private final EnvelopeCodecs codecs;
@@ -37,15 +46,12 @@ public class EnvelopeStore {
 		this.clock = Objects.requireNonNull(clock, "clock");
 	}
 
-	/**
-	 * 봉투와 흐름별 순번을 한 트랜잭션으로 저장한다.
-	 *
-	 * @return 새로 저장했으면 true, 이미 가진 봉투면 false
-	 */
+	// 새로 저장했으면 true, 이미 가진 봉투면 false.
+	// 봉투와 흐름별 순번은 한 트랜잭션으로 저장한다.
 	public boolean save(OpenedEnvelope envelope) {
 		MessageId id = envelope.content().id();
 		try {
-			return Boolean.TRUE.equals(transaction.execute(status -> {
+			return Objects.requireNonNull(transaction.execute(status -> {
 				if (contains(id)) {
 					return false;
 				}
@@ -94,9 +100,8 @@ public class EnvelopeStore {
 				.toList();
 	}
 
-	/**
-	 * 흐름별로 1부터 빠짐없이 가진 마지막 순번. 1번이 없는 흐름은 결과에 넣지 않는다(0으로 본다).
-	 */
+	// 흐름별로 1부터 빠짐없이 가진 마지막 순번.
+	// 1번이 없는 흐름은 결과에 넣지 않는다(0으로 본다).
 	public Map<Flow, Long> lastContiguousSequences() {
 		Map<Flow, Long> result = new LinkedHashMap<>();
 		jdbc.sql("""
@@ -111,25 +116,28 @@ public class EnvelopeStore {
 				GROUP BY s.origin, s.destination
 				""")
 				.query(rs -> {
-					Flow flow = new Flow(ShipId.parse(rs.getString("origin")), ShipId.parse(rs.getString("destination")));
+					Flow flow = new Flow(
+							ShipId.parse(rs.getString("origin")),
+							ShipId.parse(rs.getString("destination")));
 					result.put(flow, rs.getLong("last_seq"));
 				});
 		return result;
 	}
 
-	// 배 서버는 배마다 하나만 뜬다는 전제로 JVM 안에서만 직렬화한다. 여러 인스턴스로 늘리면 DB 잠금으로 바꿔야 한다.
+	// 배 서버는 배마다 하나만 뜬다는 전제로 JVM 안에서만 직렬화한다.
+	// 여러 인스턴스로 늘리면 DB 잠금으로 바꿔야 한다.
 	public synchronized long nextSequence(Flow flow) {
 		return Objects.requireNonNull(transaction.execute(status -> {
-			Optional<Long> last = jdbc.sql("SELECT last_seq FROM flow_counter WHERE origin = :origin AND destination = :destination")
+			Optional<Long> last = jdbc.sql("""
+					SELECT last_seq FROM flow_counter
+					WHERE origin = :origin AND destination = :destination
+					""")
 					.param("origin", flow.origin().value())
 					.param("destination", flow.destination().value())
 					.query(Long.class)
 					.optional();
 			long next = last.orElse(0L) + 1;
-			String sql = last.isPresent()
-					? "UPDATE flow_counter SET last_seq = :seq WHERE origin = :origin AND destination = :destination"
-					: "INSERT INTO flow_counter (origin, destination, last_seq) VALUES (:origin, :destination, :seq)";
-			jdbc.sql(sql)
+			jdbc.sql(last.isPresent() ? UPDATE_FLOW_COUNTER : INSERT_FLOW_COUNTER)
 					.param("origin", flow.origin().value())
 					.param("destination", flow.destination().value())
 					.param("seq", next)

@@ -19,7 +19,8 @@ public record SignedEnvelope(int hopLimit, PayloadFormat format, Bytes payload, 
 		return hopLimit > 0;
 	}
 
-	// payload와 signature는 받은 바이트 그대로 넘긴다. 다시 인코딩하면 서명 검증이 깨질 수 있다.
+	// payload와 signature는 받은 바이트 그대로 넘긴다.
+	// 다시 인코딩하면 서명 검증이 깨질 수 있다.
 	public SignedEnvelope relayed() {
 		if (!canRelay()) {
 			throw new IllegalStateException("Hop limit exhausted");

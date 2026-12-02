@@ -57,7 +57,8 @@ class EnvelopeContentTest {
 
 	@Test
 	void relayKeepsPayloadAndSignature() {
-		SignedEnvelope signed = new SignedEnvelope(1, PayloadFormat.JSON, Bytes.of(new byte[] { 1 }), Bytes.of(new byte[] { 2 }));
+		SignedEnvelope signed = new SignedEnvelope(
+				1, PayloadFormat.JSON, Bytes.of(new byte[] { 1 }), Bytes.of(new byte[] { 2 }));
 
 		SignedEnvelope relayed = signed.relayed();
 

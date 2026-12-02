@@ -31,8 +31,10 @@ public record EnvelopeContent(
 	public EnvelopeContent {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(origin, "origin");
+		Objects.requireNonNull(sequences, "sequences");
 		Objects.requireNonNull(conversation, "conversation");
 		Objects.requireNonNull(sender, "sender");
+		Objects.requireNonNull(to, "to");
 		Objects.requireNonNull(type, "type");
 		Objects.requireNonNull(priority, "priority");
 		Objects.requireNonNull(clock, "clock");

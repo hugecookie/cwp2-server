@@ -16,6 +16,7 @@ public record UserId(String account, ShipId ship) {
 	}
 
 	public static UserId parse(String value) {
+		Objects.requireNonNull(value, "value");
 		int separator = value.indexOf('@');
 		if (separator < 0) {
 			throw new IllegalArgumentException("Invalid user id: " + value);
