@@ -26,4 +26,8 @@ public record TransportCapabilities(
 		}
 	}
 
+	public Duration transmissionTime(int bytes) {
+		return Duration.ofNanos(bytes * 8L * 1_000_000_000L / approxBitsPerSecond);
+	}
+
 }

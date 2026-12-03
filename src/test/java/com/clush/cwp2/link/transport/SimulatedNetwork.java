@@ -106,7 +106,7 @@ public class SimulatedNetwork {
 		Instant now = time.now();
 		Instant busyUntil = link.busyUntil.getOrDefault(from, now);
 		Instant start = busyUntil.isAfter(now) ? busyUntil : now;
-		Instant sent = start.plus(transmissionTime(frame.length));
+		Instant sent = start.plus(capabilities.transmissionTime(frame.length));
 		link.busyUntil.put(from, sent);
 		Instant arrival = sent.plus(capabilities.typicalLatency());
 		long generation = link.generation;
@@ -115,10 +115,6 @@ public class SimulatedNetwork {
 				transports.get(to).receive(from, frame);
 			}
 		});
-	}
-
-	private Duration transmissionTime(int bytes) {
-		return Duration.ofNanos(bytes * 8L * 1_000_000_000L / capabilities.approxBitsPerSecond());
 	}
 
 	private SimulatedTransport attached(ShipId ship) {
