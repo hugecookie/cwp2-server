@@ -5,11 +5,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.clush.cwp2.link.codec.EnvelopeCodecs;
+import com.clush.cwp2.link.codec.JsonEnvelopeCodec;
 import com.clush.cwp2.link.envelope.Bytes;
 import com.clush.cwp2.link.envelope.ClockSource;
 import com.clush.cwp2.link.envelope.EnvelopeContent;
 import com.clush.cwp2.link.envelope.MessageType;
+import com.clush.cwp2.link.envelope.OpenedEnvelope;
+import com.clush.cwp2.link.envelope.PayloadFormat;
 import com.clush.cwp2.link.envelope.Priority;
+import com.clush.cwp2.link.envelope.SignedEnvelope;
 import com.clush.cwp2.link.id.ConversationId;
 import com.clush.cwp2.link.id.MessageId;
 import com.clush.cwp2.link.id.ShipId;
@@ -21,6 +26,8 @@ public final class EnvelopeFixtures {
 	public static final ShipId SHIP_A = ShipId.parse("mmsi:440123456");
 	public static final ShipId SHIP_B = ShipId.parse("mmsi:440777888");
 	public static final ShipId SHIP_C = ShipId.parse("mmsi:440555111");
+
+	public static final EnvelopeCodecs CODECS = new EnvelopeCodecs(List.of(new JsonEnvelopeCodec()));
 
 	private static final ConversationId CONVERSATION =
 			new ConversationId(SHIP_A, Ulid.parse("01JE3K9Q7Z0000000000000000"));
@@ -53,6 +60,15 @@ public final class EnvelopeFixtures {
 		Map<ShipId, Long> sequences = new LinkedHashMap<>();
 		sequences.put(destination, seq);
 		return text(messageId(origin, (int) seq), sequences);
+	}
+
+	public static OpenedEnvelope opened(EnvelopeContent content) {
+		return opened(content, SignedEnvelope.DEFAULT_HOP_LIMIT);
+	}
+
+	public static OpenedEnvelope opened(EnvelopeContent content, int hopLimit) {
+		Bytes payload = CODECS.encode(PayloadFormat.JSON, content);
+		return CODECS.open(new SignedEnvelope(hopLimit, PayloadFormat.JSON, payload, Bytes.EMPTY));
 	}
 
 }
