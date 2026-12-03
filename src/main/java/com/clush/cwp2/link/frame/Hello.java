@@ -18,6 +18,9 @@ public record Hello(
 		Objects.requireNonNull(certificate, "certificate");
 		Objects.requireNonNull(compression, "compression");
 		Objects.requireNonNull(nonce, "nonce");
+		if (maxFrameBytes <= 0) {
+			throw new IllegalArgumentException("Invalid max frame bytes: " + maxFrameBytes);
+		}
 	}
 
 }
