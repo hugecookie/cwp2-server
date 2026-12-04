@@ -32,11 +32,13 @@ final class PeerSession {
 	private int peerMaxFrameBytes = Integer.MAX_VALUE;
 	private int handshakeAttempts;
 	private Instant linkFreeAt = Instant.MIN;
+	private Instant lastHeardAt;
 	private ScheduledTask tick;
 
-	PeerSession(ShipId peer, Bytes nonce) {
+	PeerSession(ShipId peer, Bytes nonce, Instant openedAt) {
 		this.peer = Objects.requireNonNull(peer, "peer");
 		this.nonce = Objects.requireNonNull(nonce, "nonce");
+		this.lastHeardAt = Objects.requireNonNull(openedAt, "openedAt");
 	}
 
 	ShipId peer() {
@@ -70,6 +72,14 @@ final class PeerSession {
 
 	int frameLimit(int ownMaxFrameBytes) {
 		return Math.min(ownMaxFrameBytes, peerMaxFrameBytes);
+	}
+
+	void hear(Instant now) {
+		lastHeardAt = now;
+	}
+
+	boolean isSilentSince(Instant now, Duration timeout) {
+		return Duration.between(lastHeardAt, now).compareTo(timeout) >= 0;
 	}
 
 	int handshakeAttempts() {

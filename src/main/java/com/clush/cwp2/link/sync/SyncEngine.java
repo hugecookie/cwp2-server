@@ -142,6 +142,7 @@ public class SyncEngine {
 			}
 			session = openSession(from);
 		}
+		session.hear(clock.instant());
 		switch (frame) {
 			case Hello hello -> receiveHello(session, hello);
 			case Summary summary -> receiveSummary(session, summary);
@@ -155,11 +156,16 @@ public class SyncEngine {
 		}
 	}
 
+	// HELLO를 보내다 실패해도 먼저 걸어 둔 tick이 다시 보낸다.
 	private PeerSession openSession(ShipId peer) {
-		PeerSession session = new PeerSession(peer, randomNonce());
+		PeerSession session = new PeerSession(peer, randomNonce(), clock.instant());
 		sessions.put(peer, session);
-		send(session, hello(session));
 		scheduleTick(session);
+		try {
+			send(session, hello(session));
+		} catch (RuntimeException e) {
+			log.warn("Failed to send hello to {}", peer, e);
+		}
 		return session;
 	}
 
@@ -334,8 +340,16 @@ public class SyncEngine {
 	}
 
 	// 동기화 전에는 HELLO를 다시 보내고, 동기화 뒤에는 SUMMARY를 주기적으로 다시 보내 빠진 것을 찾는다.
+	// 동기화된 상대가 오래 조용하면 새 세션으로 바꿔 HELLO만 간격을 늘려 가며 보낸다.
 	private synchronized void tick(PeerSession session) {
 		if (!isOpen(session)) {
+			return;
+		}
+		if (session.state() == PeerSession.State.SYNCED
+				&& session.isSilentSince(clock.instant(), settings.peerTimeout())) {
+			log.warn("Restarting session with {} silent for {}", session.peer(), settings.peerTimeout());
+			closeSession(session);
+			openSession(session.peer());
 			return;
 		}
 		try {

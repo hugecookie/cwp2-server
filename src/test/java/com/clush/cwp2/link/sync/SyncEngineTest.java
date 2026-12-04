@@ -28,6 +28,7 @@ import com.clush.cwp2.link.frame.Bye;
 import com.clush.cwp2.link.frame.Envelopes;
 import com.clush.cwp2.link.frame.Frame;
 import com.clush.cwp2.link.frame.Hello;
+import com.clush.cwp2.link.frame.Ping;
 import com.clush.cwp2.link.frame.Summary;
 import com.clush.cwp2.link.id.ShipId;
 import com.clush.cwp2.link.scheduling.VirtualTime;
@@ -45,8 +46,12 @@ class SyncEngineTest {
 	private static final Instant START = Instant.parse("2026-12-03T00:00:00Z");
 	private static final TransportCapabilities VHF =
 			new TransportCapabilities(1500, 9600, Duration.ofMillis(100), 1, false);
-	private static final SyncSettings SETTINGS =
-			new SyncSettings(Duration.ofMillis(500), Duration.ofSeconds(8), Duration.ofSeconds(5), 5);
+	private static final SyncSettings SETTINGS = new SyncSettings(
+			Duration.ofMillis(500),
+			Duration.ofSeconds(8),
+			Duration.ofSeconds(5),
+			Duration.ofSeconds(20),
+			5);
 
 	private final VirtualTime time = new VirtualTime(START);
 	private final SimulatedNetwork vhf = new SimulatedNetwork("sim-vhf", VHF, time, new Random(42));
@@ -189,7 +194,10 @@ class SyncEngineTest {
 		vhf.connect(SHIP_A, SHIP_B);
 		b.send(SHIP_A, frames.encode(rawHello(SHIP_B)));
 		b.send(SHIP_A, frames.encode(new Summary(Map.of())));
-		time.advance(Duration.ofMinutes(10));
+		for (int i = 0; i < 120; i++) {
+			b.send(SHIP_A, frames.encode(new Ping()));
+			time.advance(Duration.ofSeconds(5));
+		}
 
 		assertThat(received).filteredOn(Envelopes.class::isInstance).hasSize(1 + SETTINGS.maxRetries());
 	}
@@ -237,6 +245,44 @@ class SyncEngineTest {
 		time.advance(Duration.ofSeconds(30));
 
 		assertThat(a.lastContiguousSequences()).containsEntry(new Flow(SHIP_B, SHIP_A), 1L);
+	}
+
+	@Test
+	void onlySaysHelloToPeerThatWentSilent() {
+		EnvelopeStore a = startShip(SHIP_A);
+		List<Frame> received = new ArrayList<>();
+		SimulatedTransport b = rawPeer(SHIP_B, received);
+		vhf.connect(SHIP_A, SHIP_B);
+		b.send(SHIP_A, frames.encode(rawHello(SHIP_B)));
+		b.send(SHIP_A, frames.encode(new Summary(Map.of())));
+		time.advance(Duration.ofMinutes(1));
+		received.clear();
+
+		OpenedEnvelope envelope = opened(text(SHIP_A, SHIP_B, 1));
+		a.save(envelope);
+		engines.get(SHIP_A).sendToConnectedPeers(envelope);
+		time.advance(Duration.ofMinutes(5));
+
+		assertThat(received).isNotEmpty().allMatch(Hello.class::isInstance);
+	}
+
+	@Test
+	void resyncsWhenSilentPeerAnswersAgain() {
+		EnvelopeStore a = startShip(SHIP_A);
+		List<Frame> received = new ArrayList<>();
+		SimulatedTransport b = rawPeer(SHIP_B, received);
+		vhf.connect(SHIP_A, SHIP_B);
+		b.send(SHIP_A, frames.encode(rawHello(SHIP_B)));
+		b.send(SHIP_A, frames.encode(new Summary(Map.of())));
+		time.advance(Duration.ofMinutes(1));
+		a.save(opened(text(SHIP_A, SHIP_B, 1)));
+		received.clear();
+
+		b.send(SHIP_A, frames.encode(rawHello(SHIP_B)));
+		b.send(SHIP_A, frames.encode(new Summary(Map.of())));
+		time.advance(Duration.ofSeconds(5));
+
+		assertThat(received).hasAtLeastOneElementOfType(Envelopes.class);
 	}
 
 	private SimulatedTransport rawPeer(ShipId ship, List<Frame> received) {
